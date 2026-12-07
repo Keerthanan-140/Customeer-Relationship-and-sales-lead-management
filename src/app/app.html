@@ -1,0 +1,336 @@
+<div class="crm-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">CR</div>
+      <div>
+        <div class="brand-title">SalesCRM</div>
+        <div class="brand-sub">Management System</div>
+      </div>
+    </div>
+
+    <div class="menu-label">MAIN MENU</div>
+    <nav class="nav-list">
+      <button class="nav-item" [class.active]="activeTab === 'dashboard'" (click)="setTab('dashboard')">Dashboard</button>
+      <button class="nav-item" [class.active]="activeTab === 'companies'" (click)="setTab('companies')">Companies</button>
+      <button class="nav-item" [class.active]="activeTab === 'contacts'" (click)="setTab('contacts')">Contacts</button>
+      <button class="nav-item" [class.active]="activeTab === 'leads'" (click)="setTab('leads')">Leads</button>
+      <button class="nav-item" [class.active]="activeTab === 'activities'" (click)="setTab('activities')">Activities</button>
+      <button class="nav-item" [class.active]="activeTab === 'opportunities'" (click)="setTab('opportunities')">Opportunities</button>
+    </nav>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div>
+        <h1>Customer Relationship Management</h1>
+        <p class="breadcrumb">Sales / {{ activeTab | titlecase }}</p>
+      </div>
+      <div class="topbar-actions" *ngIf="activeTab !== 'dashboard'">
+        <input
+          type="text"
+          class="search-input"
+          placeholder="Search records..."
+          [(ngModel)]="searchQuery"
+        />
+      </div>
+    </header>
+
+    <div class="alert success" *ngIf="statusMessage">{{ statusMessage }}</div>
+    <div class="alert error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+    <!-- DASHBOARD -->
+    <section *ngIf="activeTab === 'dashboard'">
+      <div class="hero-banner">
+        <div>
+          <h2>Welcome back, Administrator!</h2>
+          <p>Here's what's happening with your sales pipeline today.</p>
+        </div>
+        <button class="btn-light" (click)="openNewLead()">+ Add New Lead</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Companies</span>
+          <strong class="kpi-value">{{ companies.length }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Contacts</span>
+          <strong class="kpi-value">{{ contacts.length }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Leads</span>
+          <strong class="kpi-value">{{ leads.length }}</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pipeline Value</span>
+          <strong class="kpi-value">₹{{ totalPipelineValue | number:'1.0-0' }}</strong>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="panel">
+          <h3>Lead Overview</h3>
+          <p class="panel-sub">Leads by current status</p>
+          <div class="stat-row"><span>New</span><strong>{{ getLeadCountByStatus('New') }}</strong></div>
+          <div class="stat-row"><span>Contacted</span><strong>{{ getLeadCountByStatus('Contacted') }}</strong></div>
+          <div class="stat-row"><span>Qualified</span><strong>{{ getLeadCountByStatus('Qualified') }}</strong></div>
+          <div class="stat-row"><span>Converted</span><strong>{{ getLeadCountByStatus('Converted') }}</strong></div>
+        </div>
+
+        <div class="panel">
+          <h3>Opportunity Pipeline</h3>
+          <p class="panel-sub">Estimated sales value by stage</p>
+          <div class="pipeline-total">₹{{ totalPipelineValue | number:'1.0-0' }}</div>
+          <div class="stat-row"><span>Prospecting</span><strong>₹{{ getStageValue('Prospecting') | number:'1.0-0' }}</strong></div>
+          <div class="stat-row"><span>Proposal</span><strong>₹{{ getStageValue('Proposal') | number:'1.0-0' }}</strong></div>
+          <div class="stat-row"><span>Closed Won</span><strong>₹{{ getStageValue('Closed Won') | number:'1.0-0' }}</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPANIES -->
+    <section *ngIf="activeTab === 'companies'" class="panel">
+      <h3>Companies</h3>
+      <form class="form-grid" (ngSubmit)="addCompany()">
+        <input type="text" placeholder="Company Name *" [(ngModel)]="companyForm.companyName" name="companyName" required />
+        <input type="text" placeholder="Industry *" [(ngModel)]="companyForm.industry" name="industry" required />
+        <input type="text" placeholder="Website" [(ngModel)]="companyForm.website" name="website" />
+        <input type="text" placeholder="City" [(ngModel)]="companyForm.city" name="city" />
+        <input type="text" placeholder="Phone" [(ngModel)]="companyForm.phone" name="phone" />
+        <select [(ngModel)]="companyForm.status" name="status">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+        <button type="submit" class="btn-primary">Add Company</button>
+      </form>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Company</th>
+            <th>Industry</th>
+            <th>City</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let c of filteredCompanies">
+            <td>{{ c.companyId }}</td>
+            <td>{{ c.companyName }}</td>
+            <td>{{ c.industry }}</td>
+            <td>{{ c.city || '-' }}</td>
+            <td>{{ c.phone || '-' }}</td>
+            <td>{{ c.status }}</td>
+            <td><button class="btn-danger" (click)="deleteCompany(c.companyId)">Delete</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- CONTACTS -->
+    <section *ngIf="activeTab === 'contacts'" class="panel">
+      <h3>Contacts</h3>
+      <form class="form-grid" (ngSubmit)="addContact()">
+        <select [(ngModel)]="contactForm.companyId" name="contactCompanyId" required>
+          <option [ngValue]="null">Select Company *</option>
+          <option *ngFor="let c of companies" [ngValue]="c.companyId">{{ c.companyName }}</option>
+        </select>
+        <input type="text" placeholder="First Name *" [(ngModel)]="contactForm.firstName" name="firstName" required />
+        <input type="text" placeholder="Last Name *" [(ngModel)]="contactForm.lastName" name="lastName" required />
+        <input type="text" placeholder="Designation" [(ngModel)]="contactForm.designation" name="designation" />
+        <input type="email" placeholder="Email *" [(ngModel)]="contactForm.email" name="email" required />
+        <input type="text" placeholder="Phone" [(ngModel)]="contactForm.phone" name="contactPhone" />
+        <button type="submit" class="btn-primary">Add Contact</button>
+      </form>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Company</th>
+            <th>Designation</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ct of filteredContacts">
+            <td>{{ ct.contactId }}</td>
+            <td>{{ ct.firstName }} {{ ct.lastName }}</td>
+            <td>{{ ct.company?.companyName }}</td>
+            <td>{{ ct.designation || '-' }}</td>
+            <td>{{ ct.email }}</td>
+            <td>{{ ct.phone || '-' }}</td>
+            <td><button class="btn-danger" (click)="deleteContact(ct.contactId)">Delete</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- LEADS -->
+    <section *ngIf="activeTab === 'leads'" class="panel">
+      <h3>Leads</h3>
+      <form class="form-grid" (ngSubmit)="addLead()">
+        <select [(ngModel)]="leadForm.companyId" name="leadCompanyId" required>
+          <option [ngValue]="null">Select Company *</option>
+          <option *ngFor="let c of companies" [ngValue]="c.companyId">{{ c.companyName }}</option>
+        </select>
+        <select [(ngModel)]="leadForm.contactId" name="leadContactId">
+          <option [ngValue]="null">Optional Contact</option>
+          <option *ngFor="let ct of contacts" [ngValue]="ct.contactId">{{ ct.firstName }} {{ ct.lastName }}</option>
+        </select>
+        <input type="text" placeholder="Lead Source *" [(ngModel)]="leadForm.leadSource" name="leadSource" required />
+        <input type="text" placeholder="Assigned To *" [(ngModel)]="leadForm.assignedTo" name="assignedTo" required />
+        <select [(ngModel)]="leadForm.status" name="leadStatus">
+          <option value="New">New</option>
+          <option value="Contacted">Contacted</option>
+          <option value="Qualified">Qualified</option>
+          <option value="Converted">Converted</option>
+        </select>
+        <select [(ngModel)]="leadForm.rating" name="leadRating">
+          <option value="Hot">Hot</option>
+          <option value="Warm">Warm</option>
+          <option value="Cold">Cold</option>
+        </select>
+        <input type="text" placeholder="Notes" [(ngModel)]="leadForm.notes" name="leadNotes" />
+        <button type="submit" class="btn-primary">Add Lead</button>
+      </form>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Company</th>
+            <th>Contact</th>
+            <th>Source</th>
+            <th>Assigned To</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of filteredLeads">
+            <td>{{ l.leadId }}</td>
+            <td>{{ l.company?.companyName }}</td>
+            <td>{{ l.contact ? (l.contact.firstName + ' ' + l.contact.lastName) : '-' }}</td>
+            <td>{{ l.leadSource }}</td>
+            <td>{{ l.assignedTo }}</td>
+            <td>
+              <select [ngModel]="l.status" (ngModelChange)="updateLeadStatus(l, $event)" name="status-{{l.leadId}}">
+                <option value="New">New</option>
+                <option value="Contacted">Contacted</option>
+                <option value="Qualified">Qualified</option>
+                <option value="Converted">Converted</option>
+              </select>
+            </td>
+            <td><button class="btn-danger" (click)="deleteLead(l.leadId)">Delete</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ACTIVITIES -->
+    <section *ngIf="activeTab === 'activities'" class="panel">
+      <h3>Activities</h3>
+      <form class="form-grid" (ngSubmit)="addActivity()">
+        <select [(ngModel)]="activityForm.leadId" name="activityLeadId" required>
+          <option [ngValue]="null">Select Lead *</option>
+          <option *ngFor="let l of leads" [ngValue]="l.leadId">#{{ l.leadId }} - {{ l.company?.companyName }}</option>
+        </select>
+        <select [(ngModel)]="activityForm.activityType" name="activityType">
+          <option value="Call">Call</option>
+          <option value="Meeting">Meeting</option>
+          <option value="Follow-up">Follow-up</option>
+        </select>
+        <input type="text" placeholder="Subject *" [(ngModel)]="activityForm.subject" name="subject" required />
+        <input type="date" [(ngModel)]="activityForm.dueDate" name="dueDate" required />
+        <input type="text" placeholder="Outcome" [(ngModel)]="activityForm.outcome" name="outcome" />
+        <input type="text" placeholder="Notes" [(ngModel)]="activityForm.notes" name="activityNotes" />
+        <button type="submit" class="btn-primary">Add Activity</button>
+      </form>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Lead</th>
+            <th>Type</th>
+            <th>Subject</th>
+            <th>Due Date</th>
+            <th>Completed</th>
+            <th>Outcome</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of filteredActivities">
+            <td>{{ a.activityId }}</td>
+            <td>#{{ a.lead?.leadId }} ({{ a.lead?.company?.companyName }})</td>
+            <td>{{ a.activityType }}</td>
+            <td>{{ a.subject }}</td>
+            <td>{{ a.dueDate }}</td>
+            <td>{{ a.completedDate || 'Pending' }}</td>
+            <td>{{ a.outcome || '-' }}</td>
+            <td class="action-cell">
+              <button class="btn-secondary" *ngIf="!a.completedDate" (click)="markActivityCompleted(a)">Complete</button>
+              <button class="btn-danger" (click)="deleteActivity(a.activityId)">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- OPPORTUNITIES -->
+    <section *ngIf="activeTab === 'opportunities'" class="panel">
+      <h3>Opportunities</h3>
+      <form class="form-grid" (ngSubmit)="addOpportunity()">
+        <select [(ngModel)]="opportunityForm.leadId" name="oppLeadId" required>
+          <option [ngValue]="null">Select Lead *</option>
+          <option *ngFor="let l of leads" [ngValue]="l.leadId">#{{ l.leadId }} - {{ l.company?.companyName }}</option>
+        </select>
+        <input type="text" placeholder="Opportunity Name *" [(ngModel)]="opportunityForm.opportunityName" name="opportunityName" required />
+        <input type="number" placeholder="Estimated Value *" [(ngModel)]="opportunityForm.estimatedValue" name="estimatedValue" required />
+        <input type="date" [(ngModel)]="opportunityForm.expectedCloseDate" name="expectedCloseDate" required />
+        <select [(ngModel)]="opportunityForm.stage" name="stage">
+          <option value="Prospecting">Prospecting</option>
+          <option value="Proposal">Proposal</option>
+          <option value="Closed Won">Closed Won</option>
+        </select>
+        <input type="number" min="0" max="100" placeholder="Probability %" [(ngModel)]="opportunityForm.probability" name="probability" />
+        <button type="submit" class="btn-primary">Add Opportunity</button>
+      </form>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Opportunity</th>
+            <th>Lead</th>
+            <th>Value</th>
+            <th>Close Date</th>
+            <th>Stage</th>
+            <th>Prob.</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of filteredOpportunities">
+            <td>{{ o.opportunityId }}</td>
+            <td>{{ o.opportunityName }}</td>
+            <td>#{{ o.lead?.leadId }} ({{ o.lead?.company?.companyName }})</td>
+            <td>₹{{ o.estimatedValue | number:'1.0-0' }}</td>
+            <td>{{ o.expectedCloseDate }}</td>
+            <td>{{ o.stage }}</td>
+            <td>{{ o.probability }}%</td>
+            <td><button class="btn-danger" (click)="deleteOpportunity(o.opportunityId)">Delete</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
