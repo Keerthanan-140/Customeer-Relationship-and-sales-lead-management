@@ -1,12 +1,11 @@
 # Customer Relationship & Sales Lead Management
 
-A web-based CRM and Sales Lead Management frontend built with Angular to track customer interactions, manage sales pipelines, and organize leads.
+A full-stack Customer Relationship Management (CRM) and Sales Lead Management application built with **Angular** and **Spring Boot** to manage companies, track customer interactions, and organize sales leads.
 
-## Tech Stack
-- **Framework:** Angular
-- **Languages:** TypeScript, HTML, CSS
-
-## Setup & Installation
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/Keerthanan-140/Customeer-Relationship-and-sales-lead-management.git](https://github.com/Keerthanan-140/Customeer-Relationship-and-sales-lead-management.git)
+## Project Structure
+```text
+├── src/                  # Angular frontend source code
+├── public/               # Static frontend assets
+├── angular.json          # Angular workspace configuration
+├── package.json          # Frontend dependencies
+└── sales-crm-backend/    # Spring Boot backend (Maven)
